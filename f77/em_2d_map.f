@@ -15,17 +15,20 @@ c
 c
       yl = 10.0d0   ! radial distance range [RJ]
       zl = 5.0d0    ! vertical distance range [RJ]
-c      dr = 1.0d0    ! spatial resolution in RJ
       dr = 0.05d0   ! spatial resolution in RJ
       e1 = 1.0d0    ! start energy in MeV
-c      e1 = 0.1d0    ! start energy in MeV
       e2 = 50.0d0   ! stop energy in MeV
       de = 0.1d0    ! energy step in MeV
+c
+      n_y = int(yl/dr)
+      n_z = int(zl/dr)
+      n_e = int((e2-e1)/de)+1
+      write(6,*) n_y, n_z, n_e
 c
       if (iargc().ne.3) then
          write(6,*) 'usage : em_2d_map FFFF I T'
          write(6,*) '   FFFF : frequency in MHz (i4)'
-         write(6,*) '   I : 0 - for normal D&G model, 1 - for modified model (G+2005)'
+         write(6,*) '   I : 0 - for normal D&G model, 1 - for G+2005'
          write(6,*) '   T : j - JSR only, t - JSR + thermal emission'
          stop
       endif
@@ -35,9 +38,9 @@ c
       read(cfreq,*) f
       read(cm,*) icm
       if (cm.eq.'0') then
-         fl = 'em_2d_map_'//ct//'_'//cfreq//'.out'
+         fl = '../data/em_2d_map_'//ct//'_'//cfreq//'.out'
       else
-         fl = 'em_2d_map_'//ct//'_'//cm//'_'//cfreq//'.out'
+         fl = '../data/em_2d_map_'//ct//'_'//cm//'_'//cfreq//'.out'
       endif
 c
       open (10,file=fl,status='unknown')
@@ -48,9 +51,10 @@ c
 c
       em_total = 0d0  ! total flux
 c
-      do y = 0d0,yl,dr
-         do z = 0d0,zl,dr
-c            write(90,*) real(y),real(z)
+      do i_y = 0,n_y
+         y = real(i_y)*dr
+         do i_z = 0,n_z
+            z = real(i_z)*dr
             ryz = sqrt(y**2+z**2)
             em_spot = 0d0
             if (ryz.le.1d0) then
@@ -59,11 +63,13 @@ c            write(90,*) real(y),real(z)
                   em_spot = em_splot + dr**2/3.14*t_total
                endif
             endif
-            do x = -yl,yl,dr
+            do i_x = -n_y,n_y
+               x = real(i_x)*dr
                rr = sqrt(x**2+y**2+z**2)
                if (rr.le.1d0) goto 200    ! inside the planet
                if (ryz.le.1d0.and.x.lt.0d0) goto 200 ! shadow of the plaent
-               do e = e1,e2,de
+               do i_e=1,n_e
+                  e = e1 + real(i_e-1)*de
 c                  call get_em_dg0 (x,y,z,f,e,icm,em)  ! [W/(Hz m^3 MeV)]
                   call get_em_dg (x,y,z,f,e,icm,em)  ! [W/(Hz m^3 MeV)]
                   em = em * de                   ! [W/(Hz m^3)]
@@ -75,6 +81,7 @@ c                  call get_em_dg0 (x,y,z,f,e,icm,em)  ! [W/(Hz m^3 MeV)]
  200           continue
             enddo
             write(10,100) y,z,em_spot
+            write(6,100) y,z,em_spot
  100        format (2(f6.2,1x),1pe12.4e3)
          enddo
          write(10,*)

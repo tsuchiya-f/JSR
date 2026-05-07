@@ -290,7 +290,8 @@ c
       oflux_i = 0.0
       oflux_d = 0.0
 c
-      do pa = 0.0,90.0,dpa
+      do i = 0,nstep
+         pa = real(i)*dpa
          call dg_get_flux (L,pa,E,id,flux_i,flux_d)
          oflux_i = oflux_i + flux_i*sin(pa*pi/180.0)*dpa*pi/180.0
          oflux_d = oflux_d + flux_d*sin(pa*pi/180.0)*dpa*pi/180.0
